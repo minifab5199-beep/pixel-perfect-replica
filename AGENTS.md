@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,4 +28,23 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
+
+## Boss Panel structure
+
+- All saved data goes through `src/lib/boss/store.ts` (zustand, browser storage), so it can move to a backend in one place.
+- Every change calls `change(...)` there, which also writes the audit line; use `quiet(...)` only for view settings, because the history must be complete.
+- Actions needing approval are stored as an `Effect` and run only inside `decide`, so nothing can bypass the Boss.
+- The nine modules and their pages are declared in `src/lib/boss/modules.ts`; the sidebar, search and AYRA all read from it.
+- The open page lives in the URL (`v`, `split`); on phones no `v` means AYRA fills the screen.
+- Views use container queries (`@3xl:`), not screen breakpoints, because panes are resizable.
+
+## Partner Management structure
+
+- Partner Management is a second workspace at `/partners` drawn by the same shell (`Layout space="partners"`); only its sidebar modules differ, so never copy the shell for a new workspace.
+- Its eight modules and every page are declared in `src/lib/partners/modules.ts` as lists of shared blocks; add a page there, not as a new component, so all six dashboards stay identical.
+- Record kinds (campaigns, orders, payouts...) are rows in `src/lib/partners/sets.ts`; one `SetBlock` draws them all.
+- Partner data is the `partners` slice of the boss store; change it only with `partnerChange`, `partnerAsk`, `partnerDecide`, `partnerMove`, so each change is in the history with its dashboard.
+- A step that needs approval goes through `partnerAsk`: AYRA's rule in `rules.ts` (`goesToBoss`) sends critical ones to the Boss's Approvals Center, and `decide` carries the answer back with `settle`.
+- `partners.viewer` decides what is visible (`modulesFor`, `typesFor`); a partner type sees only its own dashboard and Common Management.

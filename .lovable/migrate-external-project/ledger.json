@@ -1,0 +1,6 @@
+[
+ {"capability":"code","source":"github valaecosystem-blip/luxe-studio-design","outcome":"migrate","status":"verified","next_action":""},
+ {"capability":"assets (AYRA images, module icons, logos)","source":"old project preview CDN","outcome":"migrate","status":"verified","next_action":""},
+ {"capability":"schema/records/auth","source":"none (browser storage only)","outcome":"absent","status":"verified","next_action":""},
+ {"capability":"server function: site fetch for Agent Browser","source":"src/lib/browser/site.functions.ts","outcome":"migrate","status":"verified","next_action":""}
+]
