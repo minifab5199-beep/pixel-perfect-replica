@@ -280,38 +280,101 @@
   pointer-events: none;
   user-select: none;
 }
+/* Her whole body shifts its weight, her chest breathes, and her head moves on its own. */
+.ayra-sway {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  animation: sway 13s ease-in-out infinite;
+}
 .ayra-breath {
   position: absolute;
   inset: 0;
   transform-origin: 50% 100%;
-  animation: breath 5.6s ease-in-out infinite;
+  animation: breath 5.2s ease-in-out infinite;
 }
-.ayra-think .ayra-breath {
-  animation: think 4.2s ease-in-out infinite;
+.ayra-listen .ayra-breath {
+  animation-duration: 4.2s;
 }
 .ayra-talk .ayra-breath {
-  animation: talk 3.1s ease-in-out infinite;
+  animation-duration: 3.4s;
 }
-@keyframes breath {
-  50% {
-    transform: scale(1.009, 1.012);
-  }
+.ayra-lean {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  transition: transform 900ms cubic-bezier(0.3, 0.1, 0.2, 1);
 }
-@keyframes think {
+.ayra-listen .ayra-lean {
+  transform: scale(1.022);
+}
+.ayra-think .ayra-lean {
+  transform: rotate(-0.5deg) translateX(-0.3%);
+}
+.ayra-talk .ayra-lean {
+  transform: scale(1.012);
+}
+/* The head is a soft-edged copy of the portrait that turns at the neck, over the still body. */
+.ayra-head {
+  position: absolute;
+  inset: 0;
+  mask-image: radial-gradient(48% 26% at 50% 33%, #000 76%, transparent 100%);
+}
+.ayra-neck {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 54%;
+  transform: perspective(160cqh) rotateY(calc(var(--yaw, 0deg) + var(--lookx, 0deg)))
+    rotateX(calc(var(--pitch, 0deg) + var(--looky, 0deg))) rotate(var(--tilt, 0deg));
+  transition: transform var(--pace, 1400ms) cubic-bezier(0.37, 0, 0.2, 1);
+}
+.ayra-nod {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 54%;
+  animation: drift 7.3s ease-in-out infinite;
+  transition: translate 110ms ease-out;
+}
+.ayra-nod[data-mouth="oh"] {
+  translate: 0 0.09%;
+}
+.ayra-nod[data-mouth="ah"] {
+  translate: 0 0.2%;
+}
+.ayra-face {
+  transition: opacity 320ms ease-in-out;
+}
+@keyframes sway {
   0%,
   100% {
-    transform: rotate(0deg);
+    transform: translateX(-0.22%) rotate(-0.22deg);
   }
   50% {
-    transform: rotate(-1.3deg) translateX(-0.6%) scale(1.012);
+    transform: translateX(0.22%) rotate(0.22deg);
   }
 }
-@keyframes talk {
-  25% {
-    transform: rotate(0.55deg) scale(1.008);
+@keyframes breath {
+  0%,
+  100% {
+    transform: scale(1, 1);
   }
-  60% {
-    transform: rotate(-0.5deg) translateY(0.25%) scale(1.012);
+  45% {
+    transform: scale(1.007, 1.011);
+  }
+  55% {
+    transform: scale(1.007, 1.011);
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: rotate(-0.25deg) translateY(0);
+  }
+  35% {
+    transform: rotate(0.2deg) translateY(-0.08%);
+  }
+  70% {
+    transform: rotate(0.3deg) translateY(0.05%);
   }
 }
 @keyframes level {
