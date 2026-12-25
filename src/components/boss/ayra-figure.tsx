@@ -125,10 +125,7 @@ export function AyraFigure({ className }: { className?: string }) {
     <img
       src={listening.url}
       alt=""
-      className={cn(
-        "inset-0 size-full transition-opacity duration-500",
-        on(mode === "listening"),
-      )}
+      className={cn("inset-0 size-full transition-opacity duration-500", on(mode === "listening"))}
     />
   );
 
@@ -160,24 +157,15 @@ export function AyraFigure({ className }: { className?: string }) {
                   <div className="ayra-nod" data-mouth={mouth}>
                     <img src={portrait.url} alt="" className="inset-0 size-full" />
                     {glow}
+                    {/* A little smile is her resting face; it widens when she is pleased. */}
                     <img
                       src={mouthSmile.url}
                       alt=""
-                      style={SMILE}
-                      className={cn("ayra-face", on(smile && mouth === "closed"))}
+                      style={{ ...SMILE, opacity: smile ? 1 : mode === "thinking" ? 0 : 0.7 }}
+                      className="ayra-face"
                     />
-                    <img
-                      src={mouthOh.url}
-                      alt=""
-                      style={MOUTH}
-                      className={cn("transition-opacity duration-75", on(mouth === "oh"))}
-                    />
-                    <img
-                      src={mouthAh.url}
-                      alt=""
-                      style={MOUTH}
-                      className={cn("transition-opacity duration-75", on(mouth === "ah"))}
-                    />
+                    <img src={mouthOh.url} alt="" style={MOUTH} className="ayra-lips ayra-oh" />
+                    <img src={mouthAh.url} alt="" style={MOUTH} className="ayra-lips ayra-ah" />
                     <img
                       src={eyesThink.url}
                       alt=""
@@ -188,9 +176,7 @@ export function AyraFigure({ className }: { className?: string }) {
                       src={eyesSoft.url}
                       alt=""
                       style={GAZE}
-                      className={cn(
-                        lids === "half" ? "opacity-100" : cn("ayra-face", on(smile)),
-                      )}
+                      className={cn(lids === "half" ? "opacity-100" : cn("ayra-face", on(smile)))}
                     />
                     <img
                       src={eyesClosed.url}

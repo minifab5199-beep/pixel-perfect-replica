@@ -7,7 +7,7 @@ import { nowIso, uid } from "./fmt";
 import { play } from "./sound";
 import { useBoss } from "./store";
 
-export type Mouth = "closed" | "oh" | "ah";
+export type Mouth = "closed" | "small" | "ee" | "ah" | "oh" | "oo";
 type AyraState = {
   mode: "idle" | "listening" | "thinking" | "speaking";
   mouth: Mouth;
@@ -39,10 +39,51 @@ let ticker = 0;
 let thinking = 0;
 let turn = 0;
 
-function shape(ch: string): Mouth {
-  if (/[aei]/i.test(ch)) return "ah";
-  if (/[\sbmp.,?!:;'"]/i.test(ch) || !ch) return "closed";
-  return "oh";
+type Frame = { at: number; char: number; mouth: Mouth };
+
+const VOWEL: Record<string, Mouth> = { a: "ah", e: "ee", i: "ee", y: "ee", o: "oh", u: "oo" };
+
+/**
+ * Turns a sentence into the mouth shapes of someone saying it: vowels open the mouth and last
+ * longer, m, b and p close the lips, other consonants pass quickly, and punctuation is a pause.
+ */
+export function lipsFor(text: string): { frames: Frame[]; total: number } {
+  const frames: Frame[] = [];
+  let at = 0;
+  const add = (char: number, mouth: Mouth, ms: number, most: number) => {
+    const last = frames[frames.length - 1];
+    // The same shape twice in a row is one longer movement, not two.
+    if (last && last.mouth === mouth) {
+      const held = at - last.at;
+      at += Math.max(0, Math.min(ms, most - held));
+      return;
+    }
+    frames.push({ at, char, mouth });
+    at += ms;
+  };
+  const low = text.toLowerCase();
+  for (let i = 0; i < low.length; i += 1) {
+    const c = low.charAt(i);
+    const next = low.charAt(i + 1);
+    const ends = !/[a-z]/.test(next);
+    if (/[.!?\n]/.test(c)) add(i, "closed", 340, 420);
+    else if (/[,;:\u2014-]/.test(c)) add(i, "closed", 190, 260);
+    else if (/\d/.test(c)) add(i, "ee", 170, 400);
+    else if (VOWEL[c]) {
+      // A final "e" after a consonant is silent: "phase", "close".
+      const silent =
+        c === "e" &&
+        ends &&
+        i > 1 &&
+        /[a-z]/.test(low.charAt(i - 1)) &&
+        !VOWEL[low.charAt(i - 1)] &&
+        /[a-z]/.test(low.charAt(i - 2));
+      if (!silent) add(i, VOWEL[c] ?? "ah", ends ? 125 : 105, 175);
+    } else if (/[mbp]/.test(c)) add(i, "closed", 75, 95);
+    else if (c === "w") add(i, "oo", 70, 90);
+    else if (/[a-z]/.test(c)) add(i, "small", c === "h" ? 35 : 55, 85);
+  }
+  return { frames, total: at };
 }
 
 export function hush() {
@@ -53,16 +94,21 @@ export function hush() {
   useAyra.setState({ mode: "idle", mouth: "closed" });
 }
 
-/** Moves AYRA's lips through the text, and speaks it aloud when her voice is on. */
+/** Moves AYRA's lips through the words as they are said, and speaks them aloud when her voice is on. */
 export function speak(text: string) {
   hush();
-  let anchor = { pos: 0, at: performance.now() };
+  const { frames, total } = lipsFor(text);
+  // Where in the mouth shapes she is, and how far she may go before the voice reaches the next word.
+  let from = 0;
+  let since = performance.now();
+  let limit = Infinity;
   let aloud = false;
-  const rate = 14;
+  let i = 0;
   const done = () => {
     window.clearInterval(ticker);
     useAyra.setState({ mode: "idle", mouth: "closed" });
   };
+  const startOf = (char: number) => frames.find((f) => f.char >= char)?.at ?? total;
   useAyra.setState({ mode: "speaking" });
   if (useBoss.getState().prefs.voice && "speechSynthesis" in window) {
     const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
@@ -75,25 +121,35 @@ export function speak(text: string) {
       u.voice = voice;
       u.pitch = 1.08;
       u.onboundary = (e) => {
-        anchor = { pos: e.charIndex, at: performance.now() };
+        // Each spoken word pulls the lips to that word, so they never run ahead of the voice.
+        const gap = text.slice(e.charIndex).search(/\s/);
+        from = startOf(e.charIndex);
+        since = performance.now();
+        limit = gap < 0 ? total : startOf(e.charIndex + gap + 1);
+        i = 0;
       };
       u.onend = done;
       u.onerror = () => {
         aloud = false;
+        limit = Infinity;
       };
       aloud = true;
       window.speechSynthesis.speak(u);
     }
   }
   ticker = window.setInterval(() => {
-    const pos = Math.floor(anchor.pos + ((performance.now() - anchor.at) / 1000) * rate);
-    if (pos > text.length + (aloud ? 60 : 0)) {
+    const passed = performance.now() - since;
+    const t = Math.min(from + passed, limit - 1);
+    if (from + passed > total + (aloud ? 5000 : 120)) {
       done();
       return;
     }
-    const mouth = shape(text.charAt(pos));
+    while ((frames[i + 1]?.at ?? Infinity) <= t) i += 1;
+    const frame = frames[i];
+    const waiting = t >= total || (aloud && from + passed > limit + 60);
+    const mouth = !frame || frame.at > t || waiting ? "closed" : frame.mouth;
     if (useAyra.getState().mouth !== mouth) useAyra.setState({ mouth });
-  }, 80);
+  }, 30);
 }
 
 /** One sentence from the Boss: AYRA carries it out, replies, and may point at a page. */

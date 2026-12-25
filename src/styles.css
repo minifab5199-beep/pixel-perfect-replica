@@ -335,11 +335,40 @@
   animation: drift 7.3s ease-in-out infinite;
   transition: translate 110ms ease-out;
 }
+.ayra-nod[data-mouth="small"],
+.ayra-nod[data-mouth="oo"] {
+  translate: 0 0.05%;
+}
+.ayra-nod[data-mouth="ee"],
 .ayra-nod[data-mouth="oh"] {
-  translate: 0 0.09%;
+  translate: 0 0.1%;
 }
 .ayra-nod[data-mouth="ah"] {
   translate: 0 0.2%;
+}
+/* Two drawn mouths, open and round, are squeezed into the shapes in between. */
+.ayra-lips {
+  opacity: 0;
+  transform-origin: 50% 30%;
+  transition:
+    opacity 70ms linear,
+    transform 90ms ease-out;
+}
+[data-mouth="ah"] > .ayra-ah,
+[data-mouth="ee"] > .ayra-ah,
+[data-mouth="small"] > .ayra-ah,
+[data-mouth="oh"] > .ayra-oh,
+[data-mouth="oo"] > .ayra-oh {
+  opacity: 1;
+}
+[data-mouth="ee"] > .ayra-ah {
+  transform: scale(1.05, 0.74);
+}
+[data-mouth="small"] > .ayra-ah {
+  transform: scale(0.95, 0.56);
+}
+[data-mouth="oo"] > .ayra-oh {
+  transform: scale(0.86, 0.84);
 }
 .ayra-face {
   transition: opacity 320ms ease-in-out;
